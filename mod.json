@@ -22,7 +22,8 @@
 	"tags": [
 		"enhancement",
 		"online",
-		"customization"
+		"customization",
+		"gdps"
 	],
 	"dependencies": {
 		"dasshu.badgified": { "version": ">=v1.0.3", "required": false },
