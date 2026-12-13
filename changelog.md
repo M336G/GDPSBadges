@@ -1,3 +1,6 @@
+# v1.1.2
+- Ported the mod to 2.2091
+
 # v1.1.1
 - Switched Alphalaneous' Badgify soft-dependency to Dasshu's Badgified
     - From now on, using Badgify to display badges will simply not work and the mod will prompt you to use Badgified instead

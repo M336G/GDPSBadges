@@ -12,7 +12,7 @@ class $modify(GDPSBadgesCommentCell, CommentCell) {
 	void loadFromComment(GJComment *comment) {
 		CommentCell::loadFromComment(comment);
 
-        if (Utils::isBadgifiedLoaded() || Utils::isBadgifyLoaded()) return;
+        if (Utils::isBadgifiedLoaded()) return;
 
         auto *usernameMenu = static_cast<CCMenu *>(m_mainLayer->getChildByIDRecursive("username-menu"));
         if (!usernameMenu) return;

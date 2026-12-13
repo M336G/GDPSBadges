@@ -23,16 +23,6 @@ class $modify(MenuLayer) {
             SessionManager::shownGdpsWarning = true;
         }
 
-        if (Utils::isBadgifyLoaded() && !SessionManager::shownBadgifyWarning) {
-            Notification::create(
-                "GDPS Badges will not work with Badgify. Use Badgified instead",
-                NotificationIcon::Warning,
-                3.f
-            )->show();
-
-            SessionManager::shownBadgifyWarning = true;
-        }
-
         return true;
     }
 };

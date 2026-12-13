@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
-#include <dasshu.badgified/include/Badgified.hpp>
+#include <asp/fs.hpp>
+#include <dasshu.badgified/Badgified.hpp>
 
 #include "managers/SessionManager.hpp"
 #include "utils/Utils.hpp"
@@ -8,8 +9,9 @@ using namespace geode::prelude;
 using namespace dasshu::badgified;
 
 $on_mod(Loaded) {
-    std::filesystem::path const badgesSavePath = Mod::get()->getSaveDir() / "badges";
-    std::filesystem::create_directories(badgesSavePath);
+    asp::fs::Path const badgesSavePath = Mod::get()->getSaveDir() / "badges";
+    auto const result = asp::fs::createDirAll(badgesSavePath);
+    if (result.isErr()) log::error("Failed creating badges folder: {}", result.unwrapErr());
 
     std::chrono::hours const maxCacheTime = std::chrono::hours(Mod::get()->getSettingValue<int64_t>("max-cache-time"));
 
@@ -60,7 +62,9 @@ $on_mod(Loaded) {
             }
 
             auto badgeIconPath = badgesSavePath / (id + ".png");
-            if (!std::filesystem::exists(badgeIconPath) || maxCacheTime.count() == 0 || std::chrono::file_clock::now() - std::filesystem::last_write_time(badgeIconPath) > maxCacheTime) {
+            
+            auto const metadata = asp::fs::metadata(badgeIconPath);
+            if (!metadata.isOk() || maxCacheTime.count() == 0 || !metadata.unwrap().modifiedAt || metadata.unwrap().modifiedAt->elapsed() > asp::Duration::fromHours(maxCacheTime.count())) {
                 auto res = co_await web::WebRequest().get(fmt::format("{}/badges/{}.png", Utils::getBaseUrl(), id));
                 if (!res.ok()) {
                     log::error("Skipping {}: {}", id, res.errorMessage());
@@ -76,9 +80,9 @@ $on_mod(Loaded) {
                 log::info("Downloaded & stored {} badge's texture", id);
             }
 
-            auto const iconPath = utils::string::pathToString(badgeIconPath);
+            auto const iconPath = badgeIconPath.string();
 
-            if (Utils::isBadgifiedLoaded() && !Utils::isBadgifyLoaded()) {
+            if (Utils::isBadgifiedLoaded()) {
                 queueInMainThread([id, name, description, requirements, iconPath] {
                     registerBadge(
                         fmt::format("{}"_spr, id),
@@ -125,9 +129,18 @@ $on_mod(Loaded) {
 
         if (maxCacheTime.count() > 0) {
             // Delete cached badges' icon that aren't in the badges list
-            for (std::filesystem::directory_entry const& file : std::filesystem::directory_iterator(badgesSavePath)) {
-                std::filesystem::path const badgePath = file.path();
-                std::string const badgeId = badgePath.stem().string();
+            auto files = asp::fs::iterDir(badgesSavePath);
+            if (!files.isOk()) {
+                log::error("Failed cleaning badges cache: {}", files.unwrapErr().message());
+                co_return;
+            }
+
+            for (auto const& file : files.unwrap()) {
+                if (!file.isOk())
+                    continue;
+
+                asp::fs::Path const badgePath = file.unwrap().path;
+                std::string const badgeId{badgePath.stem().value_or("")};
 
                 bool badgeExists = false;
                 for (matjson::Value const& badge : badges) {
@@ -140,13 +153,16 @@ $on_mod(Loaded) {
                     }
                 }
 
-                if (!badgeExists)
-                    std::filesystem::remove(badgePath);
+                if (!badgeExists) {
+                    auto const& result = asp::fs::remove(badgePath);
+                    if (result.isErr()) log::error("Failed clearing leftover badge icon: {}", result.unwrapErr());
+                }
             }
         } else {
             // If the cache is disabled then just delete the badges folder just in
             // case anything was there previously
-            std::filesystem::remove_all(badgesSavePath);
+            auto const& result = asp::fs::removeDirAll(badgesSavePath);
+            if (result.isErr()) log::error("Failed deleting leftover badges folder: {}", result.unwrapErr());
         }
     });
 }
