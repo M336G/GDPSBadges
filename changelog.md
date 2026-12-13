@@ -1,5 +1,5 @@
 # v1.1.2
-- Ported the mod to 2.2091
+- Ported the mod to 2.2091 (temporarily without the Server API GDPS check)
 
 # v1.1.1
 - Switched Alphalaneous' Badgify soft-dependency to Dasshu's Badgified
